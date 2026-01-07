@@ -1,0 +1,189 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Manage Products{% endblock %}
+
+{% block content %}
+<h2>Manage Products</h2>
+<a href="{{ url_for('manage_products') }}" class="btn btn-success mb-3">Add New Product</a>
+
+<div class="card stat-card mb-4 p-4">
+    <form method="post" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                {{ form.name.label(class="form-label") }} {{ form.name(class="form-control") }}
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.price.label(class="form-label") }} {{ form.price(class="form-control") }}
+            </div>
+            <div class="col-12 mb-3">
+                <label class="form-label">Product Image</label>
+                {{ form.image(class="form-control") }}
+                {% if request.args.get('id') %}
+                    {% set pid = request.args.get('id')|int %}
+                    {% for p in products if p.id == pid and p.image %}
+                        <div class="mt-2">
+                            <p>Current image:</p>
+                            <img src="{{ url_for('static', filename='uploads/products/' + p.image) }}" width="200" class="rounded shadow">
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.stock.label(class="form-label") }} {{ form.stock(class="form-control") }}
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.category_id.label(class="form-label") }} {{ form.category_id(class="form-select") }}
+            </div>
+            <div class="col-12 mb-3">
+                {{ form.description.label(class="form-label") }} {{ form.description(class="form-control", rows=3) }}
+            </div>
+        </div>
+        {{ form.submit(class="btn btn-primary") }}
+    </form>
+</div>
+
+<h4>Products Pending Approval</h4>
+{% if pending_products %}
+<table class="table table-hover table-striped">
+    <thead class="table-light">
+        <tr>
+            <th>Name</th>
+            <th>Image</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Category</th>
+            <th>Suggested By</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in pending_products %}
+            <tr>
+                <td>{{ p.name }}</td>
+                <td>
+                    {% if p.image %}
+                        <img src="{{ url_for('static', filename='uploads/products/' + p.image) }}" width="80" class="rounded img-fluid">
+                    {% else %}
+                        <em class="text-muted">No image</em>
+                    {% endif %}
+                </td>
+                <td>₱{{ p.price }}</td>
+                <td>{{ p.stock }}</td>
+                <td>{{ p.category_name }}</td>
+                <td>{{ p.suggester_name or 'Unknown' }}</td>
+                <td>
+                    <a href="{{ url_for('approve_product', pid=p.id) }}" class="btn btn-sm btn-success">Approve</a>
+
+                    <!-- Decline trigger -->
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#declineModal{{ p.id }}">Decline</button>
+
+                    <!-- Decline modal -->
+                    <div class="modal fade" id="declineModal{{ p.id }}" tabindex="-1" aria-labelledby="declineModalLabel{{ p.id }}" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="declineModalLabel{{ p.id }}">Decline Product: {{ p.name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <form method="post" action="{{ url_for('decline_product', pid=p.id) }}">
+                            <div class="modal-body">
+                              <div class="mb-3">
+                                <label for="reason{{ p.id }}" class="form-label">Reason for declining</label>
+                                <textarea id="reason{{ p.id }}" name="reason" class="form-control" rows="3" required></textarea>
+                              </div>
+                            </div>
+                            <div class="modal-footer">
+                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                              <button type="submit" class="btn btn-danger">Decline Product</button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <p class="text-muted">No products pending approval.</p>
+{% endif %}
+
+<hr>
+
+<h4>All Products</h4>
+<table class="table table-hover table-striped">
+    <thead class="table-light">
+        <tr>
+            <th>Name</th>
+            <th>Image</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in products %}
+            <tr>
+                <td>{{ p.name }}</td>
+                <td>
+                    {% if p.image %}
+                        <img src="{{ url_for('static', filename='uploads/products/' + p.image) }}" width="80" class="rounded img-fluid">
+                    {% else %}
+                        <em class="text-muted">No image</em>
+                    {% endif %}
+                </td>
+                <td>₱{{ p.price }}</td>
+                <td>{{ p.stock }}</td>
+                <td>{{ p.category_name }}</td>
+                <td>
+                    {% if p.status == 'approved' %}
+                        <span class="badge bg-success">Approved</span>
+                    {% elif p.status == 'declined' %}
+                        <span class="badge bg-danger" title="{{ p.decline_reason }}">Declined</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('manage_products', id=p.id) }}" class="btn btn-sm btn-info">Edit</a>
+                    <a href="{{ url_for('delete_product', pid=p.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete?')">Delete</a>
+
+                    {% if p.status != 'approved' %}
+                        <a href="{{ url_for('approve_product', pid=p.id) }}" class="btn btn-sm btn-success">Approve</a>
+
+                        <!-- Decline trigger -->
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#declineModal{{ p.id }}">Decline</button>
+
+                        <!-- Decline modal -->
+                        <div class="modal fade" id="declineModal{{ p.id }}" tabindex="-1" aria-labelledby="declineModalLabel{{ p.id }}" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="declineModalLabel{{ p.id }}">Decline Product: {{ p.name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <form method="post" action="{{ url_for('decline_product', pid=p.id) }}">
+                                <div class="modal-body">
+                                  <div class="mb-3">
+                                    <label for="reason{{ p.id }}" class="form-label">Reason for declining</label>
+                                    <textarea id="reason{{ p.id }}" name="reason" class="form-control" rows="3" required></textarea>
+                                  </div>
+                                </div>
+                                <div class="modal-footer">
+                                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                  <button type="submit" class="btn btn-danger">Decline Product</button>
+                                </div>
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

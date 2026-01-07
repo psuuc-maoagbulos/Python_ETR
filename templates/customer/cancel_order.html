@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Cancel Order{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Cancel Order #{{ order.id }}</h2>
+
+<div class="card stat-card">
+    <div class="card-body p-4">
+        <div class="mb-4">
+            <h5>Order Details</h5>
+            <p><strong>Order ID:</strong> {{ order.id }}</p>
+            <p><strong>Total Amount:</strong> ₱{{ order.total_amount }}</p>
+            <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+            <p><strong>Status:</strong> {{ order.status }}</p>
+        </div>
+
+        <form method="post">
+            <div class="mb-4">
+                <label class="form-label fw-bold">Reason for Cancellation <span class="text-danger">*</span></label>
+                <textarea name="reason" class="form-control" rows="4" placeholder="Please provide a reason for cancelling this order..." required></textarea>
+                <small class="text-muted">This will help us improve our service.</small>
+            </div>
+            
+            <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-times me-2"></i>Cancel Order
+                </button>
+                <a href="{{ url_for('customer_orders') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

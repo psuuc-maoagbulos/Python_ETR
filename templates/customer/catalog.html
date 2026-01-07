@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Product Catalog{% endblock %}
+
+{% block content %}
+{% if featured_products %}
+<div id="featuredCarousel" class="carousel slide mb-5" data-bs-ride="carousel" data-bs-interval="4000">
+    <div class="carousel-inner text-center">
+        <br>
+        {% for product in featured_products %}
+            <div class="carousel-item {% if loop.first %}active{% endif %}">
+                <div class="featured-product d-flex align-items-center justify-content-center rounded">
+                    <div class="col-md-5 pe-4 d-flex align-items-center justify-content-center">
+                        {% if product.image %}
+                            <img src="{{ url_for('static', filename='uploads/products/' + product.image) }}" class="img-fluid" alt="{{ product.name }}" style="max-height: 280px; max-width: 100%; object-fit: contain;">
+                        {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 280px; width: 100%;">
+                                <i class="fas fa-image fa-4x text-muted"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-7 text-start ps-4">
+                        <div class="mb-3">
+                            <span style="display: inline-block; border: 1px solid #d1d5db; padding: 5px 12px; border-radius: 4px; font-size: 0.85rem; color: #1f2937; font-weight: 500; margin-bottom: 12px;">{{ product.name }}</span>
+                        </div>
+                        <p class="text-muted mb-4" style="font-size: 0.95rem; line-height: 1.6; color: #6b7280;">{{ product.description|default('No description available.') }}</p>
+                        <div class="mb-4">
+                            <p class="mb-2" style="font-size: 0.9rem; color: #6b7280; margin-bottom: 8px;"><strong>Category:</strong> <span style="color: #1f2937;">{{ product.category_name|default('Uncategorized') }}</span></p>
+                            <p class="mb-3" style="font-size: 0.9rem; color: #6b7280; margin-bottom: 12px;"><strong>Stock:</strong> <span style="color: #1f2937;">{{ product.stock }}</span></p>
+                        </div>
+                        <div class="d-flex align-items-center gap-4 mt-4" style="margin-top: 24px;">
+                            <a href="{{ url_for('add_to_cart', product_id=product.id) }}"
+                               class="btn btn-primary px-5 py-2" style="font-size: 0.95rem; background-color: #1a56db; border: none; border-radius: 6px;">
+                                <i class="fas fa-shopping-cart me-2"></i> Add to Cart
+                            </a>
+                            <a href="{{ url_for('buy_now', product_id=product.id) }}"
+                               class="btn btn-success px-5 py-2" style="font-size: 0.95rem; background-color: #059669; border: none; border-radius: 6px;">
+                                <i class="fas fa-bolt me-2"></i> Buy Now
+                            </a>
+                            <h4 class="mb-0 text-primary fw-bold" style="font-size: 1.75rem; margin-top: 0;">₱{{ product.price }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Carousel Controls -->
+    <button class="carousel-control-prev" type="button" data-bs-target="#featuredCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Previous</span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#featuredCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Next</span>
+    </button>
+
+    <!-- Carousel Indicators (Dots) -->
+    <div class="carousel-indicators position-static mt-3">
+        {% for product in featured_products %}
+            <button type="button" data-bs-target="#featuredCarousel" data-bs-slide-to="{{ loop.index0 }}"
+                    class="{% if loop.first %}active{% endif %}" aria-current="{% if loop.first %}true{% endif %}"
+                    aria-label="Slide {{ loop.index }}"></button>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<!-- No products at all (very rare) -->
+<div class="card stat-card mb-5">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+        <p class="text-muted fs-5">No products available at the moment.</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Search and Filters -->
+<div class="d-flex flex-wrap gap-3 mb-5 align-items-end">
+    <form method="get" class="d-flex flex-grow-1">
+        <input type="hidden" name="category" value="{{ request.args.get('category', '') }}">
+        <input type="hidden" name="price" value="{{ request.args.get('price', '') }}">
+        <input type="hidden" name="stock" value="{{ request.args.get('stock', '') }}">
+        <input type="hidden" name="name" value="{{ request.args.get('name', '') }}">
+        <input type="text" name="search" class="form-control rounded-pill me-2" placeholder="Search product..." value="{{ request.args.get('search', '') }}">
+        <button type="submit" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-search"></i></button>
+    </form>
+
+    <select name="category" class="form-select rounded-pill w-auto" onchange="location = this.value;">
+        <option value="{{ url_for('catalog', search=request.args.get('search', ''), price=request.args.get('price', ''), stock=request.args.get('stock', ''), name=request.args.get('name', '')) }}">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ url_for('catalog', category=cat.id, search=request.args.get('search', ''), price=request.args.get('price', ''), stock=request.args.get('stock', ''), name=request.args.get('name', '')) }}" {% if request.args.get('category') == cat.id|string %}selected{% endif %}>
+                {{ cat.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <select name="name" class="form-select rounded-pill w-auto" onchange="location = this.value;">
+        <option value="{{ url_for('catalog', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), stock=request.args.get('stock', '')) }}">Sort by Name</option>
+        <option value="{{ url_for('catalog', name='a_z', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), stock=request.args.get('stock', '')) }}" {% if request.args.get('name') == 'a_z' %}selected{% endif %}>A-Z</option>
+        <option value="{{ url_for('catalog', name='z_a', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), stock=request.args.get('stock', '')) }}" {% if request.args.get('name') == 'z_a' %}selected{% endif %}>Z-A</option>
+    </select>
+
+    <select name="price" class="form-select rounded-pill w-auto" onchange="location = this.value;">
+        <option value="{{ url_for('catalog', category=request.args.get('category', ''), search=request.args.get('search', ''), stock=request.args.get('stock', ''), name=request.args.get('name', '')) }}">Sort by Price</option>
+        <option value="{{ url_for('catalog', price='low_high', category=request.args.get('category', ''), search=request.args.get('search', ''), stock=request.args.get('stock', ''), name=request.args.get('name', '')) }}" {% if request.args.get('price') == 'low_high' %}selected{% endif %}>Low to High</option>
+        <option value="{{ url_for('catalog', price='high_low', category=request.args.get('category', ''), search=request.args.get('search', ''), stock=request.args.get('stock', ''), name=request.args.get('name', '')) }}" {% if request.args.get('price') == 'high_low' %}selected{% endif %}>High to Low</option>
+    </select>
+
+    <select name="stock" class="form-select rounded-pill w-auto" onchange="location = this.value;">
+        <option value="{{ url_for('catalog', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), name=request.args.get('name', '')) }}">Sort by Stock</option>
+        <option value="{{ url_for('catalog', stock='low_high', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), name=request.args.get('name', '')) }}" {% if request.args.get('stock') == 'low_high' %}selected{% endif %}>Low to High</option>
+        <option value="{{ url_for('catalog', stock='high_low', category=request.args.get('category', ''), search=request.args.get('search', ''), price=request.args.get('price', ''), name=request.args.get('name', '')) }}" {% if request.args.get('stock') == 'high_low' %}selected{% endif %}>High to Low</option>
+    </select>
+</div>
+
+<!-- Product Grid -->
+<div class="row g-4">
+    {% if products %}
+        {% for product in products %}
+            <div class="col-md-4 col-lg-3">
+                <div class="card h-100 shadow-sm border-0 product-card">
+                    {% if product.image %}
+                        <img src="{{ url_for('static', filename='uploads/products/' + product.image) }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: contain; background-color: #f8f9fa; padding: 10px;">
+                    {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-image fa-3x text-muted"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body d-flex flex-column" style="padding: 16px;">
+                        <h6 class="card-title mb-2" style="font-size: 0.9rem; font-weight: 600; color: #1f2937; text-align: left; margin-bottom: 8px;">{{ product.name }}</h6>
+                        <div class="flex-grow-1 mb-2" style="min-height: 80px;">
+                            <p class="card-text text-muted small mb-2" style="font-size: 0.75rem; color: #6b7280; text-align: left; line-height: 1.4; margin-bottom: 8px;">{{ product.description|default('No description')|truncate(60) }}</p>
+                            <p class="text-primary fw-bold mb-1" style="font-size: 0.95rem; text-align: left; margin-bottom: 4px;">₱{{ product.price }}</p>
+                            <p class="text-muted small mb-0" style="font-size: 0.7rem; text-align: left; color: #9ca3af;"><strong>Stock:</strong> {{ product.stock }}</p>
+                        </div>
+                        <a href="{{ url_for('add_to_cart', product_id=product.id) }}"
+                           class="btn btn-primary mt-auto mb-2" style="font-size: 0.75rem; padding: 6px 12px; width: 100%;">
+                            <i class="fas fa-shopping-cart me-1"></i> Add to Cart
+                        </a>
+                        <a href="{{ url_for('buy_now', product_id=product.id) }}"
+                           class="btn btn-success mt-auto" style="font-size: 0.75rem; padding: 6px 12px; width: 100%;">
+                            <i class="fas fa-bolt me-1"></i> Buy Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="card stat-card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <p class="text-muted fs-5 mb-3">No products match your search or filters.</p>
+                    <a href="{{ url_for('catalog') }}" class="btn btn-primary">Clear Filters</a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

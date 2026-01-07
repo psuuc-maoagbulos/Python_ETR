@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        {% if product.image %}
+            <img src="{{ url_for('static', filename='uploads/products/' + product.image) }}" class="img-fluid rounded" alt="{{ product.name }}">
+        {% else %}
+            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+                <i class="fas fa-image fa-4x text-muted"></i>
+            </div>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        <h2>{{ product.name }}</h2>
+        <p class="text-muted mb-3">{{ product.description|default('No description available.') }}</p>
+        
+        <div class="mb-3">
+            <p><strong>Category:</strong> {{ product.category_name|default('Uncategorized') }}</p>
+            <p><strong>Stock:</strong> {{ product.stock }}</p>
+            <h3 class="text-primary">₱{{ product.price }}</h3>
+        </div>
+        
+        <div class="d-flex gap-3">
+            <a href="{{ url_for('add_to_cart', product_id=product.id) }}" class="btn btn-primary">
+                <i class="fas fa-shopping-cart me-2"></i> Add to Cart
+            </a>
+            <a href="{{ url_for('buy_now', product_id=product.id) }}" class="btn btn-success">
+                <i class="fas fa-bolt me-2"></i> Buy Now
+            </a>
+        </div>
+        
+        <div class="mt-4">
+            <a href="{{ url_for('cart') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i> Back to Cart
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

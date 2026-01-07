@@ -1,0 +1,67 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Manage Orders{% endblock %}
+
+{% block content %}
+<h2>Manage Orders</h2>
+
+<table class="table table-hover table-bordered">
+    <thead class="table-light">
+        <tr>
+            <th>ID</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Proof</th><th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.customer_name }}</td>
+                <td>₱{{ order.total_amount }}</td>
+                <td>{{ order.payment_method }}</td>
+                <td>
+                    <span class="badge bg-{% if order.status == 'Delivered' %}success{% elif order.status == 'Shipped' %}info{% elif order.status == 'Declined' or order.status == 'Cancelled' %}danger{% else %}warning{% endif %}">{{ order.status }}</span>
+                    {% if (order.status == 'Declined' or order.status == 'Cancelled') and order.admin_note %}
+                        <br><small class="text-muted mt-1">
+                            {% if order.status == 'Declined' %}Admin reason: {{ order.admin_note }}{% else %}Customer reason: {{ order.admin_note }}{% endif %}
+                        </small>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if order.proof_image %}
+                        <img src="{{ url_for('static', filename='uploads/proofs/' + order.proof_image) }}" width="100">
+                    {% endif %}
+                </td>
+                <td>
+                    {% if order.status == 'Pending' %}
+                        <form method="post" action="{{ url_for('process_order', order_id=order.id) }}" class="d-inline">
+                            <button name="action" value="approve" class="btn btn-sm btn-success me-1">Approve</button>
+                        </form>
+                        <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#declineModal{{ order.id }}">Decline</button>
+                        
+                        <!-- Decline Modal -->
+                        <div class="modal fade" id="declineModal{{ order.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Decline Order #{{ order.id }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="post" action="{{ url_for('process_order', order_id=order.id) }}">
+                                        <div class="modal-body">
+                                            <p>Please provide a reason for declining this order:</p>
+                                            <textarea name="reason" class="form-control" rows="3" placeholder="Enter decline reason..." required></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button name="action" value="decline" type="submit" class="btn btn-danger">Decline Order</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
